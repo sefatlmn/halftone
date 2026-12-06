@@ -24,6 +24,7 @@ export function buildGradientControl(param, state, onChange) {
   // preset dropdown
   const preset = document.createElement('select');
   preset.className = 'grad-preset';
+  preset.setAttribute('aria-label', `${param.label} preset`);
   const ph = document.createElement('option');
   ph.value = ''; ph.textContent = 'Preset…';
   preset.appendChild(ph);
@@ -59,6 +60,7 @@ export function buildGradientControl(param, state, onChange) {
     stops.sort((a, b) => a.pos - b.pos);
     updateBg();
     [...bar.querySelectorAll('.grad-stop')].forEach((e) => e.remove());
+    const handles = [];
     for (const s of stops) {
       const handle = document.createElement('div');
       handle.className = 'grad-stop';
@@ -70,15 +72,22 @@ export function buildGradientControl(param, state, onChange) {
         if (stops.length > 2) { stops.splice(stops.indexOf(s), 1); commit(); render(); }
       });
       bar.appendChild(handle);
+      handles.push(handle);
     }
     swatches.innerHTML = '';
-    for (const s of stops) {
+    stops.forEach((s, i) => {
       const ci = document.createElement('input');
       ci.type = 'color';
+      ci.setAttribute('aria-label', `${param.label} stop ${i + 1} color`);
       ci.value = s.color;
-      ci.addEventListener('input', () => { s.color = ci.value; updateBg(); commit(); });
+      ci.addEventListener('input', () => {
+        s.color = ci.value;
+        handles[i].style.background = ci.value;
+        updateBg();
+        commit();
+      });
       swatches.appendChild(ci);
-    }
+    });
   }
 
   function startDrag(e, stop, handle) {
@@ -94,15 +103,25 @@ export function buildGradientControl(param, state, onChange) {
       updateBg();
       onChange(param.key, stops); // live
     };
-    const up = () => {
+    const cleanup = () => {
       handle.removeEventListener('pointermove', move);
       handle.removeEventListener('pointerup', up);
+      handle.removeEventListener('pointercancel', cancel);
+    };
+    const up = () => {
+      cleanup();
       if (removing) stops.splice(stops.indexOf(stop), 1);
       commit();
       render();
     };
+    const cancel = () => {
+      cleanup();
+      handle.classList.remove('removing');
+      render();
+    };
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', up);
+    handle.addEventListener('pointercancel', cancel);
   }
 
   bar.addEventListener('dblclick', (e) => {

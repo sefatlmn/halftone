@@ -3,9 +3,9 @@
 // ({channel, points}); the LUT is built at apply time in tone.js.
 import { sampleCurveAt } from '../color/curve.js';
 
-// RGB master uses the ink token; R/G/B keep true channel hues (functional — they
+// RGB master uses --ink; R/G/B keep true channel hues (functional — they
 // must read as red/green/blue, like the demo plate's separations).
-const CH_COLORS = { RGB: '#15120D', R: '#d22d2d', G: '#1a8f5a', B: '#2563c7' };
+const CH_COLORS = { R: '#d22d2d', G: '#1a8f5a', B: '#2563c7' };
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 
 export function buildCurveControl(param, state, onChange) {
@@ -24,15 +24,23 @@ export function buildCurveControl(param, state, onChange) {
   // channel toggle
   const seg = document.createElement('div');
   seg.className = 'seg seg--curve';
+  seg.setAttribute('role', 'group');
+  seg.setAttribute('aria-label', `${param.label} channel`);
   const btns = {};
   for (const ch of ['RGB', 'R', 'G', 'B']) {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = ch;
-    if (ch === value.channel) b.classList.add('is-active');
+    const active = ch === value.channel;
+    if (active) b.classList.add('is-active');
+    b.setAttribute('aria-pressed', String(active));
     b.addEventListener('click', () => {
       value.channel = ch;
-      for (const k in btns) btns[k].classList.toggle('is-active', k === ch);
+      for (const k in btns) {
+        const isSel = k === ch;
+        btns[k].classList.toggle('is-active', isSel);
+        btns[k].setAttribute('aria-pressed', String(isSel));
+      }
       draw();
       commit();
     });
@@ -65,20 +73,26 @@ export function buildCurveControl(param, state, onChange) {
   };
 
   function draw() {
-    const col = CH_COLORS[value.channel];
+    const tokens = getComputedStyle(document.documentElement);
+    const paper2 = tokens.getPropertyValue('--paper-2').trim() || '#ddd8ca';
+    const ink = tokens.getPropertyValue('--ink').trim() || '#15120d';
+    const paper = tokens.getPropertyValue('--paper').trim() || '#eeebe3';
+    const col = value.channel === 'RGB' ? ink : CH_COLORS[value.channel];
     ctx.clearRect(0, 0, size, size);
-    ctx.fillStyle = '#E5E1D6'; // --paper-2 (recessed)
+    ctx.fillStyle = paper2;
     ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = 'rgba(21,18,13,0.14)'; // --ink wash
+    ctx.strokeStyle = ink;
+    ctx.globalAlpha = 0.14;
     ctx.lineWidth = 1;
     for (let i = 1; i < 4; i++) {
       const g = (i / 4) * size;
       ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, size); ctx.moveTo(0, g); ctx.lineTo(size, g); ctx.stroke();
     }
-    ctx.strokeStyle = 'rgba(21,18,13,0.22)';
+    ctx.globalAlpha = 0.22;
     ctx.setLineDash([3, 3]);
     ctx.beginPath(); ctx.moveTo(0, size); ctx.lineTo(size, 0); ctx.stroke();
     ctx.setLineDash([]);
+    ctx.globalAlpha = 1;
 
     const p = pts();
     ctx.strokeStyle = col; ctx.lineWidth = 2;
@@ -92,7 +106,7 @@ export function buildCurveControl(param, state, onChange) {
 
     for (const pt of p) {
       const cx = pt.x * size, cy = (1 - pt.y) * size;
-      ctx.fillStyle = col; ctx.strokeStyle = '#EEEBE3'; ctx.lineWidth = 2;
+      ctx.fillStyle = col; ctx.strokeStyle = paper; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.rect(cx - 4, cy - 4, 8, 8); ctx.fill(); ctx.stroke();
     }
   }
@@ -119,6 +133,7 @@ export function buildCurveControl(param, state, onChange) {
     commit();
   });
   cv.addEventListener('pointerup', () => { drag = -1; });
+  cv.addEventListener('pointercancel', () => { drag = -1; });
   cv.addEventListener('dblclick', (e) => {
     const [x, y] = fromEvent(e);
     pts().push({ x, y });
@@ -132,6 +147,18 @@ export function buildCurveControl(param, state, onChange) {
     const p = pts();
     if (i > 0 && i < p.length - 1) { p.splice(i, 1); draw(); commit(); }
   });
+
+  const schemeQuery = window.matchMedia?.('(prefers-color-scheme: dark)');
+  if (schemeQuery) {
+    const onSchemeChange = () => {
+      if (!cv.isConnected) {
+        schemeQuery.removeEventListener('change', onSchemeChange);
+        return;
+      }
+      draw();
+    };
+    schemeQuery.addEventListener('change', onSchemeChange);
+  }
 
   draw();
   return row;

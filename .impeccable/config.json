@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-06T22:13:18.541Z",
+        "reason": "DESIGN.md: Warm Paper (#eeebe3) is the deliberate five-color palette ground"
+      }
+    ]
+  }
+}

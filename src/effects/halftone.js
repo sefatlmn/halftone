@@ -46,22 +46,6 @@ function forEachCell(w, h, cell, angleDeg, cb) {
   }
 }
 
-const _cmyk = { c: 0, m: 0, y: 0, k: 0 };
-function rgb2cmyk(r, g, b, out = _cmyk) {
-  r /= 255; g /= 255; b /= 255;
-  const k = 1 - Math.max(r, g, b);
-  if (k >= 0.9999) {
-    out.c = 0; out.m = 0; out.y = 0; out.k = 1;
-    return out;
-  }
-  const denom = 1 - k;
-  out.c = (1 - r - k) / denom;
-  out.m = (1 - g - k) / denom;
-  out.y = (1 - b - k) / denom;
-  out.k = k;
-  return out;
-}
-
 function cmykChannelAmount(r, g, b, id) {
   r /= 255; g /= 255; b /= 255;
   const k = 1 - Math.max(r, g, b);
@@ -134,10 +118,10 @@ function renderMono(g, src, params, ctx) {
 // Process inks + screen angles, shared by the composite (overprinted with
 // MULTIPLY) and the per-plate separations export so the two stay identical.
 const CMYK_CHANNELS = [
-  { id: 'c', name: 'Cyan',    ang: 15, col: [0, 109, 143], pick: c => c.c },
-  { id: 'm', name: 'Magenta', ang: 75, col: [154, 36, 79], pick: c => c.m },
-  { id: 'y', name: 'Yellow',  ang: 0,  col: [196, 188, 0], pick: c => c.y },
-  { id: 'k', name: 'Black',   ang: 45, col: [32, 30, 28],  pick: c => c.k },
+  { id: 'c', name: 'Cyan',    ang: 15, col: [0, 109, 143] },
+  { id: 'm', name: 'Magenta', ang: 75, col: [154, 36, 79] },
+  { id: 'y', name: 'Yellow',  ang: 0,  col: [196, 188, 0] },
+  { id: 'k', name: 'Black',   ang: 45, col: [32, 30, 28] },
 ];
 
 // Draw one CMYK channel's dot screen into g; the fill colour IS the ink. The

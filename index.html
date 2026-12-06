@@ -58,7 +58,7 @@
         <circle cx="12.5" cy="16" r="8.6" fill="var(--accent)" />
         <circle cx="19.5" cy="16" r="8.6" fill="var(--ink)" opacity="0.75" />
       </svg>
-      <span class="mh-title">Halftone&nbsp;Tools</span>
+      <h1 class="mh-title">Halftone&nbsp;Tools</h1>
     </div>
     <div class="mh-meta">
       <span>
@@ -78,7 +78,7 @@
         <section class="block">
           <div class="block-head">
             <span class="ix">01</span>
-            <h3>Source</h3>
+            <h2>Source</h2>
             <button class="fold" type="button" aria-expanded="true" aria-controls="fold-source"
               aria-label="Collapse Source"></button>
           </div>
@@ -97,7 +97,7 @@
         <section class="block block--b">
           <div class="block-head">
             <span class="ix">02</span>
-            <h3>Pre-adjust</h3>
+            <h2>Pre-adjust</h2>
             <button class="fold" type="button" aria-expanded="true" aria-controls="fold-pre"
               aria-label="Collapse Pre-adjust"></button>
           </div>
@@ -113,7 +113,7 @@
         <section class="block block--a">
           <div class="block-head">
             <span class="ix">A</span>
-            <h3 id="param-title">Parameters</h3>
+            <h2 id="param-title">Parameters</h2>
             <div class="block-tools">
               <button class="tool" id="btn-randomize" type="button" title="Randomize (R)" aria-label="Randomize">
                 Rnd
@@ -133,7 +133,7 @@
         <section class="block block--stack" id="block-effect2">
           <div class="block-head">
             <span class="ix">B</span>
-            <h3 id="param2-title">Stack effect</h3>
+            <h2 id="param2-title">Stack effect</h2>
             <div class="block-tools" id="effect2-tools"></div>
             <button class="fold" type="button" aria-expanded="true" aria-controls="fold-b"
               aria-label="Collapse effect B parameters"></button>
@@ -151,7 +151,7 @@
     </aside>
 
     <!-- RIGHT WORK AREA -->
-    <section class="workarea">
+    <main class="workarea">
       <div class="stage">
         <div class="stage-frame">
           <span class="tick tl"></span><span class="tick tr"></span>
@@ -206,14 +206,14 @@
       <div class="strip">
         <div class="strip-head">
           <div class="strip-head__lead">
-            <h4>Effect</h4>
+            <h2>Effect</h2>
             <div class="abtog" id="film-target" role="tablist" aria-label="Preset target"></div>
             <button class="swap-btn" id="btn-swap" type="button" title="Swap effects A and B" disabled>A ↔ B</button>
           </div>
         </div>
         <div class="films" id="films" role="tablist" aria-label="Effect"></div>
       </div>
-    </section>
+    </main>
   </div>
 
   <input type="file" id="file-input" accept="image/*,video/mp4,video/webm,video/quicktime,video/ogg" hidden />

@@ -118,13 +118,6 @@ a:hover {
   text-decoration-color: currentColor;
 }
 
-kbd {
-  font-family: var(--mono);
-  font-size: 10px;
-  border: var(--hair-soft);
-  padding: 0 4px;
-}
-
 /* ---------------- Masthead ---------------- */
 .masthead {
   display: flex;
@@ -148,6 +141,7 @@ kbd {
 }
 
 .mh-title {
+  margin: 0;
   font-family: var(--exp);
   font-weight: 800;
   font-size: 21px;
@@ -172,40 +166,6 @@ kbd {
 .mh-meta b {
   color: var(--ink);
   font-weight: 700;
-}
-
-.mh-tag {
-  padding: 0 22px;
-  display: flex;
-  align-items: center;
-  border-left: var(--hair);
-  font-size: 11px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-/* masthead app label */
-.modebar {
-  display: flex;
-  border-left: var(--hair);
-}
-
-.modebar__btn {
-  display: flex;
-  align-items: center;
-  font-family: var(--exp);
-  font-weight: 700;
-  font-size: 12px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 0 18px;
-  color: var(--ink-soft);
-}
-
-.modebar__btn.is-active {
-  background: var(--ink);
-  color: var(--paper);
 }
 
 /* ---------------- Layout: rail LEFT | work area RIGHT ---------------- */
@@ -322,7 +282,7 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 
-.block-head h3 {
+.block-head h2 {
   margin: 0;
   font-family: var(--exp);
   font-weight: 700;
@@ -345,7 +305,7 @@ kbd {
   color: var(--ink);
 }
 
-.block--b .block-head h3 {
+.block--b .block-head h2 {
   color: var(--ink);
 }
 
@@ -433,6 +393,14 @@ kbd {
   background: var(--accent-2);
 }
 
+.block--stack.is-on .toggle input:checked+.toggle__track::after {
+  background: var(--on-accent-2);
+}
+
+.block--stack.is-on .toggle input:focus-visible+.toggle__track {
+  outline-color: var(--accent-2);
+}
+
 .note--add {
   margin: 0;
 }
@@ -470,16 +438,6 @@ kbd {
   display: flex;
   gap: 9px;
   margin-bottom: 14px;
-}
-
-.row--base {
-  margin: 0 0 14px;
-  padding: 10px;
-  border: var(--hair-soft);
-}
-
-.row--base .field__label {
-  color: var(--accent);
 }
 
 .field__top {
@@ -1037,9 +995,22 @@ input[type="color"]::-moz-color-swatch {
 .xtier__btn:focus-visible,
 .bmc:focus-visible,
 .abtog__btn:focus-visible,
-.film:focus-visible {
+.film:focus-visible,
+input[type="color"]:focus-visible,
+.media-controls__loop input:focus-visible {
   outline: 1px solid var(--accent);
   outline-offset: 2px;
+}
+
+.fold:focus-visible,
+.seg button:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.exp button:focus-visible {
+  outline: 1px solid var(--on-accent);
+  outline-offset: -3px;
 }
 
 .xpanel__tiers {
@@ -1085,10 +1056,6 @@ input[type="color"]::-moz-color-swatch {
   border-right: none;
 }
 
-.xtier--pro {
-  background: var(--paper-2);
-}
-
 .xtier__badge {
   font-family: var(--exp);
   font-size: 9px;
@@ -1096,10 +1063,6 @@ input[type="color"]::-moz-color-swatch {
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--accent);
-}
-
-.xtier__badge--pro {
-  color: var(--accent-2);
 }
 
 .xtier__label {
@@ -1138,7 +1101,6 @@ input[type="color"]::-moz-color-swatch {
   border-color: var(--ink);
 }
 
-.xtier__btn--locked,
 .xtier__btn[disabled] {
   background: transparent;
   color: var(--ink-soft);
@@ -1337,11 +1299,6 @@ input[type="color"]::-moz-color-swatch {
   color: var(--ink-soft);
 }
 
-.stage-meta .grp {
-  display: flex;
-  gap: 26px;
-}
-
 .stage-meta b {
   color: var(--ink);
   font-weight: 700;
@@ -1399,21 +1356,6 @@ input[type="color"]::-moz-color-swatch {
 
 .media-controls__loop input {
   accent-color: var(--accent);
-}
-
-.dot-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--ink);
-  font-weight: 700;
-}
-
-.dot-live::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  background: var(--accent);
 }
 
 /* empty / drop state */
@@ -1486,13 +1428,6 @@ input[type="color"]::-moz-color-swatch {
   justify-content: center;
 }
 
-.empty-hint {
-  font-size: 10px;
-  letter-spacing: 0.22em;
-  margin-top: 16px;
-  opacity: 0.6;
-}
-
 /* ---------------- Effect filmstrip ---------------- */
 .strip {
   border-top: var(--hair);
@@ -1512,20 +1447,13 @@ input[type="color"]::-moz-color-swatch {
   gap: 12px;
 }
 
-.strip-head h4 {
+.strip-head h2 {
   margin: 0;
   font-family: var(--exp);
   font-weight: 700;
   font-size: 12px;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-}
-
-.strip-head>span {
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
 }
 
 /* A / B preset-target toggle — which slot the filmstrip edits. Active slot
@@ -1673,6 +1601,27 @@ input[type="color"]::-moz-color-swatch {
 /* ---------------- Responsive ----------------
    The app always fills the viewport (100dvh, no page scroll). Only two regions
    ever scroll: the control rail (.rail-scroll) and the effect strip (.films). */
+
+/* Touch target sizing placed after .btn, .swap-btn, .abtog__btn, and
+   .xpanel__close base rules so nothing overrides them. */
+@media (pointer: coarse),
+(max-width: 720px) {
+
+  .btn,
+  .swap-btn,
+  .abtog__btn,
+  .xpanel__close {
+    min-height: 44px;
+  }
+
+  .abtog__btn,
+  .xpanel__close {
+    min-width: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
 
 /* Tablet & small laptops — keep the two-column layout, just tighten it. */
 @media (max-width: 1024px) {
@@ -1843,10 +1792,6 @@ input[type="color"]::-moz-color-swatch {
   /* compact stage meta so it never wraps and steals canvas height */
   .stage-meta {
     font-size: 9px;
-  }
-
-  .stage-meta .grp {
-    gap: 12px;
   }
 
   .stage-meta span:last-child {

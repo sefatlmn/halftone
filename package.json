@@ -1,6 +1,7 @@
 {
   "name": "halftone-tools",
   "version": "1.0.0",
+  "type": "module",
   "description": "A free, browser-based print-effects workshop built with p5.js.",
   "private": true,
   "scripts": {

@@ -63,6 +63,7 @@ const App = {
   mediaPlaying: false,
   mediaPump: 0,
   mediaPumpLast: 0,
+  _mediaSeeking: false,
   mediaLoadAbort: null,
   sourceLoadVersion: 0,
   exportAbort: null,
@@ -425,6 +426,7 @@ function stopMediaPump() {
 function disposeAnimatedSource() {
   stopMediaPump();
   App.mediaPlaying = false;
+  App._mediaSeeking = false;
   App._resumeOnVisible = false;
   App._lastMediaFrame = -1;
   App._lastMediaTime = -1;
@@ -568,11 +570,17 @@ async function seekMedia(time) {
   const source = App.mediaSource;
   if (!source || App.exportBusy) return;
   const resume = App.mediaPlaying;
-  if (source.kind === "video") source.pause();
-  await source.seek(time);
-  drawAnimatedFrame();
-  if (resume && source.kind === "video") await source.play();
-  updateMediaControls();
+  try {
+    if (source.kind === "video") source.pause();
+    await source.seek(time);
+    if (App.mediaSource !== source) return;
+    drawAnimatedFrame();
+    if (resume && source.kind === "video") await source.play();
+  } catch {
+    // Ignore errors if media source was disposed or replaced mid-seek.
+  } finally {
+    if (App.mediaSource === source) updateMediaControls();
+  }
 }
 
 async function setAnimatedSource(source) {
@@ -903,13 +911,12 @@ function setFilmTarget(slot) {
 // (not a live render) — fast, and faithful to the design mockup. `idx` keeps
 // any internal pattern/gradient ids unique across films.
 function effectMotif(id, idx) {
-  // Resolve the live CSS tokens so thumbnails remain in the same five-colour
-  // system as the surrounding UI in both light and dark schemes.
-  const tokens = getComputedStyle(document.documentElement);
-  const P = tokens.getPropertyValue("--sheet").trim(),
-    A = tokens.getPropertyValue("--accent").trim(),
-    K = tokens.getPropertyValue("--sheet-ink").trim(),
-    S = tokens.getPropertyValue("--accent-2").trim();
+  // Use live CSS custom properties so SVG motifs stay synced with theme changes
+  // without forcing a style computation at startup.
+  const P = "var(--sheet)",
+    A = "var(--accent)",
+    K = "var(--sheet-ink)",
+    S = "var(--accent-2)";
   const u = (s) => `${s}${idx}`;
   const wrap = (inner) =>
     `<svg viewBox="0 0 118 88" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">` +
@@ -1023,29 +1030,6 @@ function effectMotif(id, idx) {
           .join("") +
         `</g>`,
       );
-    case "gradient-map":
-      return wrap(
-        `<defs><linearGradient id="${u("gm")}" x1="0" y1="0" x2="1" y2="0">` +
-        `<stop offset="0" stop-color="${K}"/><stop offset=".5" stop-color="${A}"/>` +
-        `<stop offset="1" stop-color="${P}"/></linearGradient></defs>` +
-        `<rect x="10" y="22" width="98" height="44" fill="url(#${u("gm")})"/>`,
-      );
-    case "tone":
-      return wrap(
-        `<polyline points="14,74 104,14" fill="none" stroke="${S}" stroke-width="1" opacity=".5"/>` +
-        `<path d="M14,74 C44,72 46,28 104,14" fill="none" stroke="${A}" stroke-width="3"/>`,
-      );
-    case "hue-sat":
-      return wrap(
-        `<g>` +
-        [A, K, S, A, K, S]
-          .map(
-            (c, i) =>
-              `<rect x="${14 + i * 15}" y="22" width="13" height="44" fill="${c}" opacity="${[0.9, 0.8, 0.6, 0.7, 0.85, 0.5][i]}"/>`,
-          )
-          .join("") +
-        `</g>`,
-      );
     case "emboss":
       return wrap(
         `<rect x="23" y="15" width="72" height="58" rx="12" fill="${S}" opacity=".7"/>` +
@@ -1089,10 +1073,20 @@ function buildParamPanel() {
 }
 
 // Param change: if the param gates others' visibility, rebuild the panel so
-// showIf re-evaluates; then re-render.
+// showIf re-evaluates while preserving keyboard focus on the changed control.
+function rebuildPreservingFocus(container, key, rebuildFn) {
+  const hadFocus = container && container.contains(document.activeElement);
+  rebuildFn();
+  if (hadFocus && key) {
+    container.querySelector(`[data-param-key="${CSS.escape(key)}"]`)?.focus();
+  }
+}
+
 function onParamChange(key) {
   const param = activeEffect().params.find((p) => p.key === key);
-  if (param && param.rebuildOnChange) buildParamPanel();
+  if (param && param.rebuildOnChange) {
+    rebuildPreservingFocus($("#param-controls"), key, buildParamPanel);
+  }
   requestRender();
 }
 
@@ -1140,7 +1134,9 @@ function buildEffect2Panel() {
 
 function onParam2Change(key) {
   const param = effect2().params.find((p) => p.key === key);
-  if (param && param.rebuildOnChange) buildEffect2Panel();
+  if (param && param.rebuildOnChange) {
+    rebuildPreservingFocus($("#param2-controls"), key, buildEffect2Panel);
+  }
   requestRender();
 }
 
@@ -1195,7 +1191,9 @@ function buildPreStageControls() {
   if (!mod) return;
   appendParams(root, mod.params, App.preStageParams[mod.id], (key) => {
     const param = mod.params.find((p) => p.key === key);
-    if (param && param.rebuildOnChange) buildPreStageControls();
+    if (param && param.rebuildOnChange) {
+      rebuildPreservingFocus(root, key, buildPreStageControls);
+    }
     requestRender();
   });
 }
@@ -1299,6 +1297,8 @@ function paintNow() {
   App.p.redraw();
 }
 
+const videoFormatLabel = () => (preferredWebMMime().includes("mp4") ? "MP4" : "WebM");
+
 async function exportAnimatedVideo(signal) {
   const source = App.mediaSource;
   const previous = {
@@ -1315,6 +1315,7 @@ async function exportAnimatedVideo(signal) {
   paintNow();
 
   const targetFps = animatedTargetFps();
+  const formatLabel = videoFormatLabel();
 
   try {
     const blob = await recordCanvasWebM({
@@ -1322,7 +1323,7 @@ async function exportAnimatedVideo(signal) {
       duration: source.duration,
       fps: targetFps,
       signal,
-      onProgress: (value) => setExportProgress(value, "Recording processed WebM…"),
+      onProgress: (value) => setExportProgress(value, `Recording processed ${formatLabel}…`),
       onRecorder: (recorder) => { App._exportRecorder = recorder; },
       play: async () => {
         const ended = waitForVideoEnd(source.element, signal);
@@ -1454,13 +1455,12 @@ async function doExportAnimated() {
   const controller = new AbortController();
   App.exportAbort = controller;
   setExportBusy(true);
-  setExportProgress(0, App.mediaKind === "video"
-    ? "Preparing processed WebM…"
-    : "Preparing processed GIF…");
+  const formatLabel = App.mediaKind === "video" ? videoFormatLabel() : "GIF";
+  setExportProgress(0, `Preparing processed ${formatLabel}…`);
   try {
     if (App.mediaKind === "video") await exportAnimatedVideo(controller.signal);
     else await exportAnimatedGif(controller.signal);
-    note(`Exported processed ${App.mediaKind === "video" ? "WebM" : "GIF"}.`);
+    note(`Exported processed ${formatLabel}.`);
   } catch (error) {
     if (error?.name === "AbortError") note("Animated export cancelled.");
     else {
@@ -1667,7 +1667,7 @@ function openExportPanel() {
   const animatedSupported = App.mediaKind === "video"
     ? !!videoMime && !!App.p.canvas.captureStream
     : App.mediaKind === "gif" && typeof Worker !== "undefined";
-  const videoExtLabel = videoMime.includes("mp4") ? "MP4" : "WebM";
+  const videoExtLabel = videoFormatLabel();
   $("#xanimated-label").textContent = App.mediaKind === "video" ? "Video" : "Animated GIF";
   // Always "GIF": "Download WebM" wraps the button, and to users GIF just means
   // a moving picture; the file keeps its real extension.
@@ -1760,12 +1760,14 @@ function updateMediaControls() {
   if (seekEl.disabled !== App.exportBusy) seekEl.disabled = App.exportBusy;
   const maxStr = String(source.duration || 0);
   if (seekEl.max !== maxStr) seekEl.max = maxStr;
-  const valStr = String(time);
-  if (seekEl.value !== valStr) seekEl.value = valStr;
+  if (!App._mediaSeeking) {
+    const valStr = String(time);
+    if (seekEl.value !== valStr) seekEl.value = valStr;
 
-  const timeEl = $("#media-time");
-  const timeText = `${formatMediaTime(time)} / ${formatMediaTime(source.duration)}`;
-  if (timeEl.textContent !== timeText) timeEl.textContent = timeText;
+    const timeEl = $("#media-time");
+    const timeText = `${formatMediaTime(time)} / ${formatMediaTime(source.duration)}`;
+    if (timeEl.textContent !== timeText) timeEl.textContent = timeText;
+  }
 
   const loopEl = $("#media-loop");
   if (loopEl.checked !== source.loop) loopEl.checked = source.loop;
@@ -1887,12 +1889,37 @@ function wireEvents() {
     setMediaPlaying(!App.mediaPlaying);
   });
   let seekTimer = null;
-  $("#media-seek").addEventListener("input", (event) => {
+  let seekPointerDown = false;
+  const seekEl = $("#media-seek");
+  seekEl.addEventListener("pointerdown", () => {
+    seekPointerDown = true;
+    App._mediaSeeking = true;
+  });
+  const endSeekDrag = () => {
+    seekPointerDown = false;
+    if (!seekTimer) App._mediaSeeking = false;
+  };
+  seekEl.addEventListener("pointerup", endSeekDrag);
+  seekEl.addEventListener("pointercancel", endSeekDrag);
+  seekEl.addEventListener("input", (event) => {
+    App._mediaSeeking = true;
     const value = Number(event.target.value);
     $("#media-time").textContent =
       `${formatMediaTime(value)} / ${formatMediaTime(App.mediaSource?.duration)}`;
     clearTimeout(seekTimer);
-    seekTimer = setTimeout(() => seekMedia(value), 70);
+    seekTimer = setTimeout(() => {
+      seekTimer = null;
+      seekMedia(value).finally(() => {
+        if (!seekTimer && !seekPointerDown) App._mediaSeeking = false;
+      });
+    }, 70);
+  });
+  seekEl.addEventListener("change", (event) => {
+    clearTimeout(seekTimer);
+    seekTimer = null;
+    seekPointerDown = false;
+    App._mediaSeeking = false;
+    seekMedia(Number(event.target.value));
   });
   $("#media-loop").addEventListener("change", (event) => {
     if (App.mediaSource) App.mediaSource.loop = event.target.checked;
@@ -2047,10 +2074,16 @@ function wireFolds() {
   document.querySelectorAll(".block").forEach((block) => {
     const head = block.querySelector(".block-head");
     const btn = block.querySelector(".fold");
+    const fold = block.querySelector(".block-fold");
     if (!head || !btn) return;
+    const baseLabel = (btn.getAttribute("aria-label") || "").replace(/^Collapse\s+/i, "");
     const toggle = () => {
       const collapsed = block.classList.toggle("is-collapsed");
       btn.setAttribute("aria-expanded", String(!collapsed));
+      if (fold) fold.inert = collapsed;
+      if (baseLabel) {
+        btn.setAttribute("aria-label", `${collapsed ? "Expand" : "Collapse"} ${baseLabel}`);
+      }
     };
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
