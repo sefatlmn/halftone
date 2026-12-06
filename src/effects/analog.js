@@ -1,9 +1,9 @@
 // analog.js — a MiniDV camera signal shown on a CRT. The source is resampled
-// onto a virtual raster of `lines` scanlines, degraded like DV (4:1:1 chroma,
-// highlight clip, edge enhancement, DCT blocks at high values), then drawn as
-// brightness-dependent Gaussian beams through a phosphor mask, with beam
-// defocus and glass halation. Stateless and deterministic, so animated frames and
-// exports match the preview. All structure is sized relative to the frame.
+// onto a virtual raster of `lines` scanlines, softened by beam defocus (Blur),
+// degraded like DV (4:1:1 chroma, highlight clip, edge enhancement, DCT blocks
+// at high values), then drawn as brightness-dependent Gaussian beams with glass
+// halation. Stateless and deterministic, so animated frames and exports match
+// the preview. All structure is sized relative to the frame.
 import { getScratchPixels } from '../util/scratch.js';
 
 // ---- pooled buffers ----------------------------------------------------------
@@ -234,10 +234,9 @@ function halation(src, dst, C, R, C2, R2, h2, r) {
 
 const D1 = D_N + 1;
 const SHOULDER = 0.85;
-// 4. Display: beams of the two nearest lines, phosphor mask, halation. Rows
+// 4. Display: beams of the two nearest lines and glass halation. Rows
 // and columns map to the raster independently, so both use small tables.
-function display(op, sw, sh, C, R, Lr, Lg, Lb, Br, Bg, Bb, bA, scan, ms, mR, mG, mB, triad, slotA, slotB, xs, xf) {
-  const useSlot = slotA !== null;
+function display(op, sw, sh, C, R, Lr, Lg, Lb, Br, Bg, Bb, bA, scan, xs, xf) {
   const mixBeam = Math.min(1, scan * 4);       // 0 → exact flat resample
   let k = 0;
   for (let y = 0; y < sh; y++) {
@@ -247,7 +246,6 @@ function display(op, sw, sh, C, R, Lr, Lg, Lb, Br, Bg, Bb, bA, scan, ms, mR, mG,
     const dI = (d * D_N) | 0, dJ = D_N - dI;
     d = dI / D_N;
     const row0 = l0 * C, bRow = dI < 32 ? row0 : row0 + C;
-    const sA = useSlot ? slotA[y] : 1, sB = useSlot ? slotB[y] : 1;
     for (let x = 0; x < sw; x++, k++) {
       const i0 = row0 + xs[x], i1 = i0 + C, fx = xf[x];
 
@@ -264,13 +262,8 @@ function display(op, sw, sh, C, R, Lr, Lg, Lb, Br, Bg, Bb, bA, scan, ms, mR, mG,
         R_ += (bR - R_) * mixBeam; G_ += (bG - G_) * mixBeam; B_ += (bB - B_) * mixBeam;
       }
 
-      if (ms > 0) {
-        const tw = triad[x], sr = sA * tw + sB * (1 - tw);
-        R_ *= mR[x] * sr; G_ *= mG[x] * sr; B_ *= mB[x] * sr;
-      }
-
-      // halation in the glass, after the mask (it carries no structure); the
-      // field is very smooth, so the nearest line with a horizontal lerp is enough
+      // halation in the glass; the field is very smooth, so the nearest line
+      // with a horizontal lerp is enough
       if (bA > 0) {
         const bi = bRow + xs[x];
         R_ = R_ * (1 - bA) + (Br[bi] + (Br[bi + 1] - Br[bi]) * fx) * bA * 1.6;
@@ -278,7 +271,7 @@ function display(op, sw, sh, C, R, Lr, Lg, Lb, Br, Bg, Bb, bA, scan, ms, mR, mG,
         B_ = B_ * (1 - bA) + (Bb[bi] + (Bb[bi + 1] - Bb[bi]) * fx) * bA * 1.6;
       }
 
-      // soft shoulder so mask/beam peaks roll off instead of clipping
+      // soft shoulder so beam peaks roll off instead of clipping
       if (R_ > SHOULDER) R_ = SHOULDER + (R_ - SHOULDER) / (1 + (R_ - SHOULDER) / (1 - SHOULDER));
       if (G_ > SHOULDER) G_ = SHOULDER + (G_ - SHOULDER) / (1 + (G_ - SHOULDER) / (1 - SHOULDER));
       if (B_ > SHOULDER) B_ = SHOULDER + (B_ - SHOULDER) / (1 + (B_ - SHOULDER) / (1 - SHOULDER));
@@ -298,8 +291,6 @@ export default {
   heavy: true,
   params: [
     { key: 'lines',        label: 'Resolution',    type: 'range', min: 40, max: 450, step: 10, value: 300, lockRandom: true },
-    { key: 'mask',         label: 'Mask',          type: 'select', options: ['grille', 'slot', 'none'], value: 'grille' },
-    { key: 'maskStrength', label: 'Mask strength', type: 'range', min: 0, max: 1, step: 0.01, value: 0.35 },
     { key: 'scanlines',    label: 'Scanlines',     type: 'range', min: 0, max: 1, step: 0.01, value: 0.75 },
     { key: 'bloom',        label: 'Bloom',         type: 'range', min: 0, max: 1, step: 0.01, value: 0.25 },
     { key: 'signal',       label: 'Signal',        type: 'range', min: 0, max: 1, step: 0.01, value: 0.3 },
@@ -318,7 +309,13 @@ export default {
     const Y = buf('Y', N), Cb = buf('Cb', N), Cr = buf('Cr', N);
     rasterize(src.pixels, sw, sh, C, R, Y, Cb, Cr, buf('acc', C * 3), buf('xMap', sw), buf('colN', C));
 
-    // 2. DV signal
+    // 2. beam defocus / optical blur before DV signal processing
+    if (params.blur > 0) {
+      const bh = params.blur * 3.5, bv = params.blur * 0.6;
+      for (const plane of [Y, Cb, Cr]) { blurRows(plane, C, R, bh); blurCols(plane, C, R, bv); }
+    }
+
+    // 3. DV signal
     const tmp = buf('tmp', Math.max(C, R) + 2);
     if (sig > 0) {
       const grp = Math.max(2, Math.round((4 * C) / 720));
@@ -332,15 +329,7 @@ export default {
     const Lr = buf('Lr', N), Lg = buf('Lg', N), Lb = buf('Lb', N);
     toLinear(Y, Cb, Cr, N, Lr, Lg, Lb);
 
-    // beam defocus and signal bandwidth: a soft spot that smears mostly along
-    // the line (the analog signal's limited bandwidth) and only a little
-    // across lines, so the scanline structure survives
-    if (params.blur > 0) {
-      const bh = params.blur * 3.5, bv = params.blur * 0.6;
-      for (const L of [Lr, Lg, Lb]) { blurRows(L, C, R, bh); blurCols(L, C, R, bv); }
-    }
-
-    // 3. halation: a soft, energy-conserving scatter of the raster light
+    // 4. halation: a soft, energy-conserving scatter of the raster light
     const bA = bloom * 0.45;
     let Br = null, Bg = null, Bb = null;
     if (bA > 0) {
@@ -354,7 +343,7 @@ export default {
       halation(Lb, Bb, C, R, C2, R2, h2, rb);
     }
 
-    // 4. display, at the target's device resolution (pixel density and export
+    // 5. display, at the target's device resolution (pixel density and export
     // scale included) but never above the working buffer: structure finer than
     // the screen can't be shown, so it is neither computed nor left to alias.
     const tf = g.drawingContext.getTransform ? g.drawingContext.getTransform() : null;
@@ -365,43 +354,13 @@ export default {
     const linePx = oh / R;                       // output px per scanline
     buildBeam(linePx, scan);
 
-    // Phosphor mask, band-limited: each channel's stripe is a cosine at the
-    // triad pitch, plus its second harmonic only once the pitch can carry it.
-    // A hard-edged stripe pattern this fine would alias into moiré bands.
-    const P = linePx;                            // triad pitch: one triad per line height
-    const ms = params.mask === 'none' ? 0 : params.maskStrength;
-    const a1 = Math.max(0, Math.min(1, (P - 2.2) / 1.3));
-    const a2 = 0.5 * Math.max(0, Math.min(1, (P - 4.5) / 2));
-    const mR = buf('mR', ow), mG = buf('mG', ow), mB = buf('mB', ow), triad = buf('triad', ow);
-    for (let x = 0; x < ow; x++) {
-      const t = ((x + 0.5) / P) * 2 * Math.PI;
-      const ch = (c) => {
-        const th = t - (c * 2 * Math.PI) / 3;
-        return 1 + ms * (a1 * Math.cos(th) + a2 * Math.cos(2 * th));
-      };
-      mR[x] = ch(0); mG[x] = ch(1); mB[x] = ch(2);
-      triad[x] = 0.5 + 0.5 * Math.cos(t / 2);    // smooth A/B stagger weight for the slot mask
-    }
-    // slot mask: dark bars every line height, staggered half a slot on
-    // alternate triads; also a cosine, faded the same way
-    let slotA = null, slotB = null;
-    if (params.mask === 'slot' && ms > 0) {
-      slotA = buf('slotA', oh); slotB = buf('slotB', oh);
-      const b1 = 0.6 * Math.max(0, Math.min(1, (linePx - 2.2) / 1.3));
-      for (let y = 0; y < oh; y++) {
-        const t = ((y + 0.5) / linePx) * 2 * Math.PI;
-        slotA[y] = 1 + ms * b1 * Math.cos(t);
-        slotB[y] = 1 - ms * b1 * Math.cos(t);
-      }
-    }
-
     const xs = buf('xs', ow), xf = buf('xf', ow);
     for (let x = 0; x < ow; x++) {
       let rx = ((x + 0.5) / ow) * C - 0.5;
       rx = rx < 0 ? 0 : rx > C - 1 ? C - 1 : rx;
       xs[x] = Math.min(C - 2, rx | 0); xf[x] = rx - xs[x];
     }
-    display(op, ow, oh, C, R, Lr, Lg, Lb, Br, Bg, Bb, bA, scan, ms, mR, mG, mB, triad, slotA, slotB, xs, xf);
+    display(op, ow, oh, C, R, Lr, Lg, Lb, Br, Bg, Bb, bA, scan, xs, xf);
 
     commit();
     g.image(out, 0, 0, w, h);

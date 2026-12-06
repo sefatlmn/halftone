@@ -121,10 +121,10 @@ test("All 15 effects render valid pixels across modes, edge cases, stacking, and
         ],
         analog: [
           {},
-          { mask: "slot", blur: 0.8, bloom: 0.6 },
-          { mask: "none", scanlines: 1, signal: 1 },
+          { blur: 0.8, bloom: 0.6 },
+          { scanlines: 1, signal: 1 },
           { lines: 40 },
-          { lines: 450, maskStrength: 1 },
+          { lines: 450, blur: 0.6, signal: 0.9 },
         ],
         glitch: [
           { blocks: 18, maxShift: 20, channelTear: 0.4, smear: 0.25, intensity: 0.6, direction: "horizontal" },
@@ -525,14 +525,25 @@ test("pre-adjust curves keep their endpoints, grain is deterministic, unshuffled
       let tileDiff = 0;
       for (let i = 0; i < base.length; i++) if (base[i] !== tiled[i]) tileDiff++;
 
-      // analog keeps overall brightness: its mask, beams and halation are energy-neutral
+      // analog keeps overall brightness: its beams and halation are energy-neutral
       const meanLuma = (d) => { let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; return s / (d.length / 4); };
       const baseMean = meanLuma(base);
       const analogDefaults = defaultsOf(EFFECTS.find((e) => e.id === "analog").params);
       stack.renderInto(out, hp.srcImage, bundle("analog", analogDefaults), hp.canvasW, hp.canvasH);
       const analogDefaultDelta = meanLuma(snap()) / baseMean - 1;
-      stack.renderInto(out, hp.srcImage, bundle("analog", { ...analogDefaults, maskStrength: 0, scanlines: 0, bloom: 0, signal: 0, blur: 0 }), hp.canvasW, hp.canvasH);
+      stack.renderInto(out, hp.srcImage, bundle("analog", { ...analogDefaults, scanlines: 0, bloom: 0, signal: 0, blur: 0 }), hp.canvasW, hp.canvasH);
       const analogOffDelta = meanLuma(snap()) / baseMean - 1;
+
+      const risoDefaults = defaultsOf(EFFECTS.find((e) => e.id === "riso").params);
+      const analogKeys = EFFECTS.find((e) => e.id === "analog").params.map((p) => p.key);
+      stack.renderInto(out, hp.srcImage, bundle("analog", { ...analogDefaults, blur: 0.8, signal: 0 }), hp.canvasW, hp.canvasH);
+      const analogBlurNoSig = Uint8ClampedArray.from(snap());
+      stack.renderInto(out, hp.srcImage, bundle("analog", { ...analogDefaults, blur: 0.8, signal: 1 }), hp.canvasW, hp.canvasH);
+      const analogBlurWithSig = snap();
+      let analogSigChanged = false;
+      for (let i = 0; i < analogBlurNoSig.length; i++) {
+        if (analogBlurNoSig[i] !== analogBlurWithSig[i]) { analogSigChanged = true; break; }
+      }
 
       // SVG export stops at the shape budget instead of building a huge string
       const { SVG_TOO_LARGE } = await import("./src/effects/_shared.js");
@@ -546,7 +557,10 @@ test("pre-adjust curves keep their endpoints, grain is deterministic, unshuffled
       out.remove();
       ramp.remove();
       stack.dispose();
-      return { curves, identity, grainDeterministic, grainChanges, tileDiff, analogDefaultDelta, analogOffDelta, svgGuard };
+      return {
+        curves, identity, grainDeterministic, grainChanges, tileDiff,
+        analogDefaultDelta, analogOffDelta, risoDefaults, analogKeys, analogSigChanged, svgGuard,
+      };
     });
 
     assert.equal(errors.length, 0, `Unexpected browser errors: ${errors.join("\n")}`);
@@ -565,6 +579,13 @@ test("pre-adjust curves keep their endpoints, grain is deterministic, unshuffled
     assert.ok(Math.abs(report.analogDefaultDelta) <= 0.06, `Analog defaults shift mean luminance by ${(report.analogDefaultDelta * 100).toFixed(1)}%`);
     assert.ok(report.svgGuard, "SVG export must stop at the shape budget and still export normal settings");
     assert.ok(Math.abs(report.analogOffDelta) <= 0.03, `Analog with every stage off shifts mean luminance by ${(report.analogOffDelta * 100).toFixed(1)}%`);
+    assert.deepEqual(
+      [report.risoDefaults.color1, report.risoDefaults.color2, report.risoDefaults.color3],
+      ["#9a244f", "#006d8f", "#c4bc00"],
+      "Risograph defaults must use the muted CMYK palette",
+    );
+    assert.ok(!report.analogKeys.includes("mask") && !report.analogKeys.includes("maskStrength"), "Analog must not expose mask parameters");
+    assert.ok(report.analogSigChanged, "Signal stage after blur must visibly affect a blurred frame");
   } finally {
     await page.close();
     await browser.close();

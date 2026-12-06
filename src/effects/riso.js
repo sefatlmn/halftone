@@ -91,9 +91,9 @@ export default {
     { key: 'screen', label: 'Screen',           type: 'select', options: ['dots', 'grain'], value: 'dots' },
     { key: 'cell',   label: 'Screen cell',      type: 'range', min: 1, max: 18, step: 0.5, value: 4 },
     { key: 'misreg', label: 'Misregistration',  type: 'range', min: 0, max: 14, step: 1, value: 4 },
-    { key: 'color1', label: 'Layer 1',          type: 'color', value: '#ff48b0' },
-    { key: 'color2', label: 'Layer 2',          type: 'color', value: '#0078bf' },
-    { key: 'color3', label: 'Layer 3',          type: 'color', value: '#ffe800', showIf: s => s.layers === '3' },
+    { key: 'color1', label: 'Layer 1',          type: 'color', value: '#9a244f' },
+    { key: 'color2', label: 'Layer 2',          type: 'color', value: '#006d8f' },
+    { key: 'color3', label: 'Layer 3',          type: 'color', value: '#c4bc00', showIf: s => s.layers === '3' },
     { key: 'paper',  label: 'Paper',            type: 'color', value: '#ffffff', lockRandom: true },
   ],
 
