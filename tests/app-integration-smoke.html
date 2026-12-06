@@ -207,9 +207,12 @@
           doc.querySelector("#media-loop").dispatchEvent(new win.Event("change", { bubbles: true }));
           assert(!win.__hp.mediaSource.loop, "Loop control did not update the video.");
           doc.querySelector("#btn-export").click();
-          // the button always reads "Download GIF"; the tier description names the real format
-          assert(doc.querySelector("#xanimated-desc").textContent.includes("WebM") && !doc.querySelector("#xbtn-animated").disabled, "WebM export option is missing.");
-          doc.querySelector("#xbtn-animated").click();
+          const expectedLabel = preferredWebMMime().includes("mp4") ? "MP4" : "GIF";
+          const animBtn = doc.querySelector("#xbtn-animated");
+          const animDesc = doc.querySelector("#xanimated-desc");
+          assert(animBtn.textContent === `Download ${expectedLabel}` && !animBtn.disabled, `Expected Download ${expectedLabel} export button.`);
+          assert(animDesc.textContent.includes(expectedLabel) && !animDesc.textContent.includes("WebM"), `Expected ${expectedLabel} (never WebM) in export description.`);
+          animBtn.click();
           await until(() => !win.__hp.exportBusy && downloads.some((name) => name.endsWith(".webm")), "WebM export did not finish.");
 
           const initialVideo = win.__hp.mediaSource;

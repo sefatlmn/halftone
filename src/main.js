@@ -1297,7 +1297,8 @@ function paintNow() {
   App.p.redraw();
 }
 
-const videoFormatLabel = () => (preferredWebMMime().includes("mp4") ? "MP4" : "WebM");
+// Never render "WebM" in export UI ("Download WebM" wraps the button); show "MP4" or "GIF".
+const videoFormatLabel = () => (preferredWebMMime().includes("mp4") ? "MP4" : "GIF");
 
 async function exportAnimatedVideo(signal) {
   const source = App.mediaSource;
@@ -1669,9 +1670,7 @@ function openExportPanel() {
     : App.mediaKind === "gif" && typeof Worker !== "undefined";
   const videoExtLabel = videoFormatLabel();
   $("#xanimated-label").textContent = App.mediaKind === "video" ? "Video" : "Animated GIF";
-  // Always "GIF": "Download WebM" wraps the button, and to users GIF just means
-  // a moving picture; the file keeps its real extension.
-  $("#xbtn-animated").textContent = "Download GIF";
+  $("#xbtn-animated").textContent = App.mediaKind === "video" ? `Download ${videoExtLabel}` : "Download GIF";
   $("#xbtn-animated").disabled = App.exportBusy || !animated || !animatedSupported;
   const targetFps = animatedTargetFps();
   const fpsLabel = Number.isInteger(targetFps) ? `${targetFps}` : Number(targetFps.toFixed(1));

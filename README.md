@@ -89,7 +89,7 @@ output. The same matrix runs automatically in GitHub Actions.
    - **Colour separation ZIP** with one plate per ink (for Halftone CMYK, RGB Shift, and Risograph)
    - **SVG** with true vectors (for Halftone, ASCII, Dither, and Risograph). Not available for raster effects or while two effects are stacked. Very fine settings that would need more than about 500,000 shapes (roughly a 30 MB file) are refused with a prompt to raise the cell size or export PNG.
    - **Animated GIF** for GIF sources, encoded in a worker at a constant 15 fps (or original if ≤ 15 fps) and capped at 720 px.
-   - **Silent WebM** for video sources (the button reads "Download GIF" for both kinds of motion), recorded from the processed canvas at a constant 15 fps (or original if ≤ 15 fps). Source audio is never captured. Like most browser recordings, the file has no duration in its header, so some players show an unknown length.
+   - **Silent video** for video sources (the button reads "Download MP4" when MP4 is supported, otherwise "Download GIF", and never "WebM"), recorded from the processed canvas at a constant 15 fps (or original if ≤ 15 fps). Source audio is never captured. Like most browser recordings, the file has no duration in its header, so some players show an unknown length.
 
 PNG, SVG, and separation exports capture the animated source's current frame when that export is compatible with the selected effect.
 
