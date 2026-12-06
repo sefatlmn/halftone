@@ -160,7 +160,7 @@
         "Do use Archivo Expanded for display hierarchy and Archivo for interface controls.",
         "Do use Space Mono for time, measurement, ASCII, and other aligned data.",
         "Do keep the proof sheet visually dominant and preserve the complete media aspect ratio.",
-        "Do provide 44px minimum touch targets on coarse-pointer and narrow layouts.",
+        "Do reserve 44px touch targets for header folds, rail tools, sliders, and media play controls; keep .btn, A/B target, Swap, and modal close compact on mobile.",
         "Do keep the author link browser blue as the approved exception."
       ],
       "donts": [
@@ -169,7 +169,8 @@
         "Don't use Unicode glyphs or emoji as interface icons; draw simple SVG geometry instead.",
         "Don't use monospace as a generic technical costume.",
         "Don't crop loaded media in the proof stage or allow the stage to overflow the viewport.",
-        "Don't create a new border weight without first updating this system."
+        "Don't create a new border weight without first updating this system.",
+        "Don't inflate compact buttons (.btn), A/B target pills, Swap, or modal close to 44px on mobile or coarse-pointer layouts."
       ]
     }
   },

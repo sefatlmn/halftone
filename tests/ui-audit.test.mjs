@@ -311,17 +311,21 @@ test("UI audit: landmarks, editors, live theme tokens, focus preservation, folds
         };
       });
       assert.equal(layoutCheck.proofFitsFrame, true, `${vp.name}: proof clipped inside .stage-frame`);
-      for (const [name, dims] of Object.entries(layoutCheck.targets)) {
+      for (const name of ["foldBtn", "rndTool", "resetTool", "mediaPlay"]) {
+        const dims = layoutCheck.targets[name];
         assert.ok(dims.h >= 43.5, `${vp.name}: ${name} height ${dims.h} < 44px`);
       }
-      assert.ok(layoutCheck.targets.abToggle.w >= 43.5, `${vp.name}: .abtog__btn width < 44px`);
+      for (const name of ["uploadBtn", "demoBtn", "abToggle", "swapBtn"]) {
+        const dims = layoutCheck.targets[name];
+        assert.ok(dims.h < 44, `${vp.name}: ${name} height ${dims.h} should stay compact (< 44px)`);
+      }
 
       await tPage.click("#btn-export");
       const closeBox = await tPage.evaluate(() => {
         const r = document.querySelector("#xpanel-close").getBoundingClientRect();
         return { w: r.width, h: r.height };
       });
-      assert.ok(closeBox.w >= 43.5 && closeBox.h >= 43.5, `${vp.name}: #xpanel-close < 44px`);
+      assert.ok(closeBox.h < 44, `${vp.name}: #xpanel-close should stay compact (< 44px)`);
       await tPage.keyboard.press("Escape");
 
       assert.deepEqual(tErrors, [], `Unexpected ${vp.name} console/page errors: ${tErrors.join("\n")}`);

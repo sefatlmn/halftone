@@ -181,7 +181,7 @@ Borders are flat hairlines. The proof frame and thumbnail boxes are edged, not r
 - **Shape:** Square, unrounded controls (`{rounded.none}`).
 - **Primary:** Signal-red fill with fixed light text; the rail Export action uses full-width `16px` padding.
 - **Secondary:** Transparent or ink treatment with a 1px border, Archivo 11px bold uppercase text, and `9px 14px` padding.
-- **Hover / Focus:** Hover changes the fill to ink; focus uses a visible 1px accent outline with a 2px offset. Touch layouts raise interactive targets to at least 44px.
+- **Hover / Focus:** Hover changes the fill to ink; focus uses a visible 1px accent outline with a 2px offset. Compact buttons (`.btn`), strip controls (A/B target, Swap), and modal close stay compact on mobile and touch layouts rather than inflating to 44px, keeping the proof stage and rail proportional.
 - **Rail tools:** Each effect header carries two text tools, **Rnd** (randomize; its accessible name is "Randomize") and **Reset**, in Archivo 10px uppercase. On touch screens beside the side rail they keep 44px targets but trim side padding and header gaps so the longest effect name still fits. A header must never widen the rail: its grid column is `minmax(0, 1fr)` and an overlong title truncates with an ellipsis.
 
 ### Inputs / Fields
@@ -203,7 +203,7 @@ Borders are flat hairlines. The proof frame and thumbnail boxes are edged, not r
 ### Chips
 - **Effect film:** Each effect is a 118×88 paper thumbnail on desktop and 68×51 on phones, with a compact uppercase caption. The selected item receives a 2px accent outline; slot B switches that outline to mustard.
 - **Film motifs:** Each thumbnail is a flat SVG drawing of what the effect does, built only from the proof sheet, proof ink, signal red, and press mustard (plus opacity). The artwork is centred on the tile, with its bounding box within half a unit of the tile centre, and sits on the fixed proof sheet in both themes.
-- **A/B target:** A small segmented target control uses red for active A and mustard for active B. On touch layouts the hit areas are at least 44px.
+- **A/B target:** A small segmented target control uses red for active A and mustard for active B. Keeps its compact height on phones and touch layouts so the strip header stays tight.
 
 ### Signature Component
 - **Proof stage:** The proof sheet is the visual center of the product. It preserves the source aspect ratio, keeps the complete image visible, and can be overlaid by selectable ASCII output without changing the surrounding paper frame.
@@ -217,7 +217,7 @@ Borders are flat hairlines. The proof frame and thumbnail boxes are edged, not r
 - **Do** use Archivo Expanded for display hierarchy and Archivo for interface controls.
 - **Do** use Space Mono for time, measurement, ASCII, and other aligned data.
 - **Do** keep the proof sheet visually dominant and preserve the complete media aspect ratio.
-- **Do** provide 44px minimum touch targets on coarse-pointer and narrow layouts.
+- **Do** reserve 44px touch targets for header folds, rail tools, sliders, and media play controls; keep `.btn`, A/B target, Swap, and modal close compact on mobile.
 - **Do** keep the author link browser blue as the approved exception.
 
 ### Don't:
@@ -227,3 +227,4 @@ Borders are flat hairlines. The proof frame and thumbnail boxes are edged, not r
 - **Don't** use monospace as a generic technical costume.
 - **Don't** crop loaded media in the proof stage or allow the stage to overflow the viewport.
 - **Don't** create a new border weight without first updating this system.
+- **Don't** inflate compact buttons (`.btn`), A/B target pills, Swap, or modal close to 44px on mobile or coarse-pointer layouts.

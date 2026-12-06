@@ -1602,27 +1602,6 @@ input[type="color"]:focus-visible,
    The app always fills the viewport (100dvh, no page scroll). Only two regions
    ever scroll: the control rail (.rail-scroll) and the effect strip (.films). */
 
-/* Touch target sizing placed after .btn, .swap-btn, .abtog__btn, and
-   .xpanel__close base rules so nothing overrides them. */
-@media (pointer: coarse),
-(max-width: 720px) {
-
-  .btn,
-  .swap-btn,
-  .abtog__btn,
-  .xpanel__close {
-    min-height: 44px;
-  }
-
-  .abtog__btn,
-  .xpanel__close {
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-}
-
 /* Tablet & small laptops — keep the two-column layout, just tighten it. */
 @media (max-width: 1024px) {
   :root {
