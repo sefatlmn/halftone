@@ -2,7 +2,7 @@ import {
   GIFEncoder,
   applyPalette,
   quantize,
-} from "../vendor/gifenc.esm.js";
+} from "https://cdn.jsdelivr.net/npm/gifenc@1.0.3/+esm";
 
 let encoder = null;
 let width = 0;

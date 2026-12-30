@@ -6,19 +6,10 @@
   "private": true,
   "scripts": {
     "start": "npx --yes serve -l 8000 .",
-    "postinstall": "node scripts/vendor-assets.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/run-browser-smoke.mjs"
   },
   "devDependencies": {
-    "esbuild": "^0.25.12",
     "playwright": "^1.55.1"
-  },
-  "dependencies": {
-    "@fontsource/archivo": "^6.0.2",
-    "@fontsource/space-mono": "^6.0.2",
-    "gifenc": "^1.0.3",
-    "gifuct-js": "^2.1.2",
-    "p5": "^1.11.3"
   }
 }

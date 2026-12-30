@@ -581,7 +581,7 @@ export async function loadGifSource(file, { signal, fps } = {}) {
   validateMediaFile(file, "gif");
   if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");
   const [{ parseGIF, decompressFrame }, bytes] = await Promise.all([
-    import("../vendor/gifuct-js.js"),
+    import("https://cdn.jsdelivr.net/npm/gifuct-js@2.1.2/+esm"),
     file.arrayBuffer(),
   ]);
   if (signal?.aborted) throw signal.reason || new DOMException("Aborted", "AbortError");

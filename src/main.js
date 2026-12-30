@@ -728,7 +728,6 @@ function setSource(img) {
   disposeAnimatedSource();
   App.srcDims = { w: img.width, h: img.height }; // report the true upload size
   const fitted = fitSource(img);
-  if (fitted !== img) img.remove?.();
   // fitSource or useDemo may hand us an offscreen graphics; keep exactly one
   // alive so repeated loads don't stack dead source canvases (Safari frees them lazily).
   if (App._srcOwned && App._srcOwned !== fitted) App._srcOwned.remove();
