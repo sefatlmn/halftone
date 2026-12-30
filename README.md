@@ -98,7 +98,7 @@ PNG, SVG, and separation exports capture the animated source's current frame whe
 ## Architecture
 
 ```
-index.html          markup + p5 CDN + Google Fonts + GoatCounter analytics
+index.html          markup + GoatCounter analytics
 style.css           five-colour token system, no rounded corners, Swiss styling
 src/
   main.js           p5 instance mode, app state, all wiring
@@ -125,6 +125,7 @@ src/
   util/
     prng.js          mulberry32 seeded PRNG
     scratch.js       pooled scratch canvases + zero-readback pixel buffers
+vendor/             p5.js and the interface fonts, hosted locally, with their licences
 tests/              Node test suite and browser smoke pages (see Tests)
 DESIGN.md           design system (tokens, rules, components); mirrored in .impeccable/design.json
 ```
@@ -133,7 +134,7 @@ Every effect is a self-describing module with an `id`, `name`, `params` array (w
 
 ## Privacy
 
-Your images, GIFs, and videos never leave your machine. There is no backend and no upload. The page loads p5.js from cdnjs and its fonts from Google Fonts, and the GIF decoding and encoding libraries are loaded on demand from jsDelivr; all processing stays local. The site loads [GoatCounter](https://www.goatcounter.com/), a lightweight, cookieless analytics script that only records anonymous page-view counts. No personal data, no cross-site tracking, no fingerprinting.
+Your images, GIFs, and videos never leave your machine. There is no backend and no upload. p5.js and the fonts are served from this site, and the GIF decoding and encoding libraries are loaded on demand from jsDelivr; all processing stays local. The site loads [GoatCounter](https://www.goatcounter.com/), a lightweight, cookieless analytics script that only records anonymous page-view counts. No personal data, no cross-site tracking, no fingerprinting.
 
 ## Support
 

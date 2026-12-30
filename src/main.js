@@ -136,6 +136,11 @@ new p5((p) => {
     App.canvasH = h;
     const c = p.createCanvas(w, h);
     c.parent("canvas-holder");
+    c.elt.setAttribute("role", "img");
+    c.elt.setAttribute(
+      "aria-label",
+      "Processed media preview. Use the controls to change the effect.",
+    );
     p.pixelDensity(Math.min(2, window.devicePixelRatio || 1));
     p.noLoop();
     p.background(255);
