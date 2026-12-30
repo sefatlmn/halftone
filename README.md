@@ -133,7 +133,7 @@ Every effect is a self-describing module with an `id`, `name`, `params` array (w
 
 ## Privacy
 
-Your images, GIFs, and videos never leave your machine. There is no backend and no upload. The page loads p5.js from cdnjs and its fonts from Google Fonts, and the GIF decoding and encoding libraries are loaded on demand from jsDelivr; all processing stays local. The site loads [GoatCounter](https://www.goatcounter.com/), a lightweight, cookieless analytics script that only records anonymous page-view counts. No personal data, no cross-site tracking, no fingerprinting.
+Your images, GIFs, and videos never leave your machine. There is no backend, no upload, and no analytics script. p5.js, GIF decoding/encoding libraries, and the interface fonts are vendored locally, so media processing and the core app do not depend on third-party CDNs. All processing stays local.
 
 ## Support
 

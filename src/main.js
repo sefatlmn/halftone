@@ -136,6 +136,11 @@ new p5((p) => {
     App.canvasH = h;
     const c = p.createCanvas(w, h);
     c.parent("canvas-holder");
+    c.elt.setAttribute("role", "img");
+    c.elt.setAttribute(
+      "aria-label",
+      "Processed media preview. Use the controls to change the effect.",
+    );
     p.pixelDensity(Math.min(2, window.devicePixelRatio || 1));
     p.noLoop();
     p.background(255);
@@ -723,6 +728,7 @@ function setSource(img) {
   disposeAnimatedSource();
   App.srcDims = { w: img.width, h: img.height }; // report the true upload size
   const fitted = fitSource(img);
+  if (fitted !== img) img.remove?.();
   // fitSource or useDemo may hand us an offscreen graphics; keep exactly one
   // alive so repeated loads don't stack dead source canvases (Safari frees them lazily).
   if (App._srcOwned && App._srcOwned !== fitted) App._srcOwned.remove();
